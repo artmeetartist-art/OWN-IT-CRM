@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OWNIT CRM | High Speed Sales</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        :root {
+            /* Light Mode Palette */
+            --bg-main: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f4f4f5;
+            --bg-focus: #fafafa;
+            --border: #e4e4e7;
+            
+            --text-main: #09090b;
+            --text-muted: #71717a;
+            
+            --primary-black: #18181b;
+            --primary-white: #ffffff;
+
+            /* Functional Colors */
+            --accent-blue: #2563eb;
+            --accent-green: #16a34a;
+            --accent-red: #dc2626;
+            --accent-yellow: #ca8a04;
+            --accent-purple: #9333ea;
+            --accent-cyan: #0891b2;
+            --accent-orange: #ea580c;
+            --accent-pink: #db2777;
+            --accent-teal: #0d9488;
+            --accent-gray: #52525b;
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- SIDEBAR --- */
+        #sidebar {
+            width: 240px;
+            background-color: var(--bg-focus);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 30px;
+            letter-spacing: -0.5px;
+            color: var(--primary-black);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-section {
+            margin-bottom: 20px;
+        }
+
+        .nav-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 8px;
+            padding-left: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-hover);
+            color: var(--primary-black);
+        }
+
+        .nav-item.active {
+            background-color: #e4e4e7;
+            color: var(--primary-black);
+            font-weight: 700;
+        }
+
+        .nav-item span { font-size: 1.1em; }
+
+        /* --- MAIN LAYOUT --- */
+        #app-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background-color: var(--bg-main);
+        }
+
+        .view-section {
+            display: none;
+            height: 100%;
+            overflow-y: auto;
+            flex-direction: column;
+            animation: fadeIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+        
+        .view-section.active {
+            display: flex;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-row { animation: fadeIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        /* Utility */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { display: flex; flex-direction: column; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        /* Buttons */
+        .btn {
+            border: 1px solid transparent;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--primary-white);
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background-color: var(--primary-black); color: white; }
+        .btn-success { background-color: var(--accent-green); }
+        .btn-danger { background-color: var(--bg-main); color: var(--accent-red); border-color: var(--border); }
+        .btn-secondary { background-color: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-lg { padding: 14px 28px; font-size: 1rem; border-radius: 8px; }
+        .btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 4px; box-shadow: none; }
+
+        /* Inputs */
+        input, select, textarea {
+            background-color: var(--bg-main);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary-black); box-shadow: 0 0 0 2px rgba(0,0,0,0.1); }
+
+        /* Page Headers */
+        .page-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-main);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .page-title { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--primary-black); }
+        .page-sub { color: var(--text-muted); font-size: 0.9rem; margin-left: 10px; font-weight: 500; }
+
+        /* Dashboard specific */
+        .dashboard-content { padding: 24px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        
+        .stat-card {
+            background: var(--bg-card); padding: 16px; border-radius: 8px;
+            display: flex; flex-direction: column; gap: 4px;
+            border: 1px solid var(--border); border-left: 4px solid transparent;
+            transition: all 0.2s; cursor: pointer;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
+        .stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .stat-val { font-size: 1.8rem; font-weight: 800; color: var(--text-main); line-height: 1.1; }
+
+        .card-total { border-left-color: var(--primary-black); }
+        .card-calls { border-left-color: var(--accent-blue); }
+        .card-wa { border-left-color: var(--accent-green); }
+        .card-connected { border-left-color: var(--accent-yellow); }
+        .card-callback { border-left-color: var(--accent-pink); }
+        .card-followup { border-left-color: var(--accent-purple); }
+        .card-booked { border-left-color: var(--accent-cyan); }
+        .card-won { border-left-color: var(--accent-teal); }
+        .card-lost { border-left-color: var(--accent-red); }
+        .card-conv { border-left-color: var(--accent-orange); }
+        .card-interested { border-left-color: var(--accent-orange); }
+        .card-not-interested { border-left-color: var(--accent-gray); }
+        .card-noshow { border-left-color: var(--accent-red); }
+
+        /* Upcoming List */
+        .callback-list {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .callback-item {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.2s;
+        }
+        .callback-item:last-child { border-bottom: none; }
+        .callback-item:hover { background: var(--bg-hover); }
+        .cb-time { font-family: monospace; font-weight: 700; color: var(--accent-pink); margin-right: 15px; }
+        .cb-name { font-weight: 600; color: var(--text-main); }
+        .cb-meta { font-size: 0.85rem; color: var(--text-muted); margin-left: 10px; }
+
+        /* Toolbar */
+        #toolbar {
+            padding: 12px 24px; display: flex; gap: 12px; align-items: center;
+            border-bottom: 1px solid var(--border); background: var(--bg-main); flex-shrink: 0;
+        }
+        #search-box { flex-grow: 1; max-width: 300px; }
+
+        /* Table */
+        .table-container { flex-grow: 1; overflow: auto; background-color: #fafafa; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+        th {
+            background-color: var(--bg-main); position: sticky; top: 0; z-index: 10; text-align: left;
+            padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; color: var(--text-muted);
+            white-space: nowrap; font-size: 0.75rem; text-transform: uppercase;
+        }
+        td { padding: 10px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; background: var(--bg-main); }
+        tr.lead-row { cursor: pointer; }
+        tr.lead-row:hover td { background-color: var(--bg-hover); }
+
+        .status-select { 
+            font-weight: 600; width: 100%; cursor: pointer; font-size: 12px; border: 1px solid transparent; background: transparent; padding: 4px 8px; border-radius: 4px; 
+        }
+        .status-select:hover { background: var(--bg-hover); border-color: var(--border); }
+
+        /* Status Colors */
+        .st-new { color: var(--accent-blue); }
+        .st-connected { color: var(--accent-yellow); }
+        .st-call-back-later { color: var(--accent-pink); }
+        .st-interested { color: var(--accent-orange); }
+        .st-not-interested { color: var(--accent-gray); opacity: 0.8; }
+        .st-follow-up, .st-follow-up-2, .st-follow-up-3 { color: var(--accent-purple); }
+        .st-appointment-booked { color: var(--accent-cyan); }
+        .st-no-show { color: var(--accent-red); }
+        .st-closed-won { color: var(--accent-green); font-weight: 800; }
+        .st-closed-lost { color: var(--text-muted); text-decoration: line-through; }
+
+        /* Resources View */
+        .resource-container { padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .resource-col h3 { margin-top: 0; color: var(--text-muted); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+        .resource-card {
+            background: white; border: 1px solid var(--border); padding: 20px; border-radius: 8px; margin-bottom: 16px;
+            transition: all 0.2s; position: relative;
+        }
+        .resource-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.05); transform: translateY(-2px); }
+        .res-title { font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+        .res-preview { font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .res-actions { margin-top: 15px; display: flex; gap: 10px; }
+
+        /* Focus Mode (Popup) */
+        #focus-view {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px);
+            z-index: 100; padding: 20px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        .focus-card {
+            background: var(--bg-main); border: 1px solid var(--border); border-radius: 16px; padding: 40px;
+            width: 100%; max-width: 800px; box-shadow: 0 20px 40px -10px rgba(0,0,0,0.1);
+        }
+        .focus-header { display: flex; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+        .focus-details { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 30px; }
+        .focus-field label { display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 6px; font-weight: 700; text-transform: uppercase; }
+        .focus-field div { font-size: 1.2rem; font-weight: 500; }
+        .notes-input { width: 100%; resize: vertical; min-height: 80px; background: var(--bg-focus); border: 1px solid var(--border); padding: 12px; border-radius: 6px; }
+        
+        /* Auto Dial Panel */
+        .auto-dial-panel {
+            background: #f0fdf4; border: 1px solid var(--accent-green); padding: 12px 20px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; animation: fadeIn 0.3s;
+        }
+        .timer-badge { background: var(--primary-black); color: white; padding: 4px 8px; border-radius: 4px; font-weight: 800; font-family: monospace; margin-left: 10px; }
+        .call-status { font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .status-on-call { color: var(--accent-red); animation: pulse 1.5s infinite; }
+        .status-waiting { color: var(--accent-blue); }
+
+        /* Modals & Drop Zone */
+        #drop-zone, #modal-overlay, #wa-template-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95); z-index: 150; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .modal-box {
+            background: white; border: 1px solid var(--border); padding: 30px; border-radius: 12px;
+            width: 90%; max-width: 500px; box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+        .icon-btn { text-decoration: none; font-size: 1.1rem; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bg-hover); }
+        .val-input { width: 90px; text-align: right; background: transparent; border: 1px solid transparent; color: var(--accent-green); font-weight: 800; }
+        
+        .tag-pill { padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; display: inline-flex; gap: 6px; margin-right: 6px; }
+        .tag-hot { background: #fef2f2; color: var(--accent-red); }
+        .tag-warm { background: #fff7ed; color: var(--accent-orange); }
+        .tag-cold { background: #eff6ff; color: var(--accent-blue); }
+
+        #toast { position: fixed; bottom: 30px; right: 30px; background: #18181b; color: white; padding: 12px 24px; border-radius: 8px; transform: translateY(100px); transition: transform 0.3s; z-index: 200; }
+        
+        .empty-placeholder { text-align: center; color: var(--text-muted); padding: 40px; border: 2px dashed var(--border); border-radius: 8px; }
+        
+        /* Template Item */
+        .template-item {
+            padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s;
+        }
+        .template-item:hover { background: var(--bg-hover); border-color: var(--accent-blue); }
+        .template-title { font-weight: 700; font-size: 0.9rem; }
+        .template-preview { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar">
+        <div class="logo">
+            <span style="color:var(--accent-blue)">⚡</span> OWNIT CRM
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-label">Main</div>
+            <div class="nav-item active" id="nav-dashboard" onclick="app.setView('dashboard')"><span>📊</span> Dashboard</div>
+            <!-- Pipeline Removed as requested -->
+            <div class="nav-item" id="nav-leads" onclick="app.setView('leads', 'total')"><span>👥</span> All Leads</div>
+            <div class="nav-item" onclick="app.toggleFocusMode()"><span>⚡</span> Focus Mode</div>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-label">Work</div>
+            <div class="nav-item" id="nav-followup" onclick="app.setView('leads', 'follow-up')"><span>📌</span> Follow-ups</div>
+            <div class="nav-item" id="nav-appointments" onclick="app.setView('leads', 'booked')"><span>📅</span> Appointments</div>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-label">Resources</div>
+            <div class="nav-item" id="nav-resources" onclick="app.setView('resources')"><span>📝</span> Scripts & Templates</div>
+        </div>
+
+        <div class="nav-section" style="margin-top: auto;">
+            <div class="nav-label">System</div>
+            <div class="nav-item" id="nav-data" onclick="app.setView('data')"><span>📂</span> Import / Export</div>
+            <div class="nav-item" id="nav-settings" onclick="app.setView('settings')"><span>⚙️</span> Settings</div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div id="app-content">
+        
+        <!-- 1. DASHBOARD VIEW -->
+        <div id="view-dashboard" class="view-section active">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">Dashboard</h2>
+                    <span class="page-sub" id="date-display"></span>
+                </div>
+                <button class="btn btn-primary" onclick="app.setView('leads')">Start Dialing</button>
+            </div>
+            
+            <div class="dashboard-content">
+                <p style="margin: 0 0 15px 0; color: var(--text-muted); font-size: 0.75rem; letter-spacing: 1px; font-weight: 700;">KEY METRICS</p>
+                <div class="stats-grid">
+                    <div class="stat-card card-total" onclick="app.quickFilter('total')">
+                        <span class="stat-label">Total Leads</span>
+                        <span class="stat-val" id="stat-total">0</span>
+                    </div>
+                    <div class="stat-card card-calls" onclick="app.quickFilter('calls-today')">
+                        <span class="stat-label">Calls Today</span>
+                        <span class="stat-val" id="stat-calls">0</span>
+                    </div>
+                    <div class="stat-card card-wa" onclick="app.quickFilter('wa-today')">
+                        <span class="stat-label">WA Today</span>
+                        <span class="stat-val" id="stat-wa">0</span>
+                    </div>
+                    <div class="stat-card card-connected" onclick="app.quickFilter('connected')">
+                        <span class="stat-label">Connected</span>
+                        <span class="stat-val" id="stat-connected">0</span>
+                    </div>
+                    <div class="stat-card card-interested" onclick="app.quickFilter('interested')">
+                        <span class="stat-label">Interested</span>
+                        <span class="stat-val" id="stat-interested">0</span>
+                    </div>
+                    <div class="stat-card card-not-interested" onclick="app.quickFilter('not-interested')">
+                        <span class="stat-label">Not Interested</span>
+                        <span class="stat-val" id="stat-not-interested">0</span>
+                    </div>
+                    <div class="stat-card card-followup" onclick="app.quickFilter('follow-up')">
+                        <span class="stat-label">Follow Ups</span>
+                        <span class="stat-val" id="stat-followups">0</span>
+                    </div>
+                    <div class="stat-card card-callback" onclick="app.quickFilter('call-back')">
+                        <span class="stat-label">Call Backs</span>
+                        <span class="stat-val" id="stat-callbacks">0</span>
+                    </div>
+                    <div class="stat-card card-booked" onclick="app.quickFilter('booked')">
+                        <span class="stat-label">Booked</span>
+                        <span class="stat-val" id="stat-booked">0</span>
+                    </div>
+                    <div class="stat-card card-noshow" onclick="app.quickFilter('no-show')">
+                        <span class="stat-label">No Shows</span>
+                        <span class="stat-val" id="stat-noshow">0</span>
+                    </div>
+                    <div class="stat-card card-won" onclick="app.quickFilter('won')">
+                        <span class="stat-label">Deals Won</span>
+                        <span class="stat-val" id="stat-won">0</span>
+                    </div>
+                    <div class="stat-card card-lost" onclick="app.quickFilter('lost')">
+                        <span class="stat-label">Deals Lost</span>
+                        <span class="stat-val" id="stat-lost">0</span>
+                    </div>
+                    <div class="stat-card card-conv" onclick="app.quickFilter('won')">
+                        <span class="stat-label">Conv. Rate</span>
+                        <span class="stat-val" id="stat-conv">0%</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-section" style="margin-top: 30px;">
+                    <h3 style="margin-bottom: 15px; color: var(--text-main);">📅 Upcoming Call Backs</h3>
+                    <div id="upcoming-list" class="callback-list">
+                        <!-- Filled by JS -->
+                        <div style="padding:20px; text-align:center; color:var(--text-muted)">No scheduled calls found.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. LEADS VIEW -->
+        <div id="view-leads" class="view-section">
+            <div id="toolbar">
+                <span id="list-title" style="font-weight:800; margin-right:10px; min-width:100px;">ALL LEADS</span>
+                <input type="text" id="search-box" placeholder="🔍 Search..." onkeyup="app.handleSearch()">
+                
+                <select id="filter-segment" onchange="app.handleFilter()" style="width: 140px;">
+                    <option value="All">All Segments</option>
+                    <option value="Hot">🔥 Hot Leads</option>
+                    <option value="Warm">🌤️ Warm Leads</option>
+                    <option value="Cold">❄️ Cold Leads</option>
+                    <option value="Interested">👍 Interested</option>
+                    <option value="FollowUp">📌 Follow Ups</option>
+                </select>
+
+                <select id="filter-status" onchange="app.activeFilterGroup=null; app.handleFilter()" style="width: 130px;">
+                    <option value="All">All Statuses</option>
+                </select>
+
+                <select id="filter-city" onchange="app.handleFilter()" style="width: 110px;">
+                    <option value="All">All Cities</option>
+                </select>
+
+                <div style="flex-grow:1"></div>
+                <button class="btn btn-primary" onclick="app.toggleFocusMode()">⚡ Focus</button>
+            </div>
+
+            <div class="table-container">
+                <table id="leads-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 160px;">Owner Name</th>
+                            <th style="width: 120px;">Phone</th>
+                            <th style="width: 160px;">Business</th>
+                            <th style="width: 100px;">City</th>
+                            <th style="width: 150px;">Status</th>
+                            <th style="width: 90px;">Value ($)</th>
+                            <th style="width: 60px;">Score</th>
+                            <th>Sales Notes</th>
+                            <th style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leads-body"></tbody>
+                </table>
+                <div id="empty-state" class="hidden" style="text-align: center; padding: 50px; color: var(--text-muted);">
+                    <h3 style="font-size: 1.5rem; color: var(--text-main);">No leads found</h3>
+                    <p>Change your filters or import data.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. RESOURCES VIEW -->
+        <div id="view-resources" class="view-section">
+            <div class="page-header">
+                <h2 class="page-title">Scripts & Templates</h2>
+                <div>
+                    <button class="btn btn-secondary" onclick="app.openResourceModal('wa')">+ WA Template</button>
+                    <button class="btn btn-secondary" onclick="app.openResourceModal('script')">+ Cold Script</button>
+                </div>
+            </div>
+            <div class="resource-container">
+                <div class="resource-col">
+                    <h3>WhatsApp Templates</h3>
+                    <div id="list-wa"></div>
+                </div>
+                <div class="resource-col">
+                    <h3>Cold Call Scripts</h3>
+                    <div id="list-script"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. DATA VIEW -->
+        <div id="view-data" class="view-section">
+            <div class="page-header"><h2 class="page-title">Data Management</h2></div>
+            <div style="padding: 40px; display:flex; flex-direction:column; gap: 20px; max-width: 600px;">
+                <div class="resource-card">
+                    <h3 class="res-title">📥 Import Leads</h3>
+                    <p style="color:var(--text-muted); margin-bottom:15px">Upload a CSV file to add leads. Duplicates will be skipped based on Phone Number.</p>
+                    <button class="btn btn-primary" onclick="document.getElementById('csv-file-input').click()">Select CSV File</button>
+                    <input type="file" id="csv-file-input" accept=".csv" style="display:none" onchange="app.parseCSV(this.files[0])">
+                </div>
+
+                <div class="resource-card">
+                    <h3 class="res-title">📤 Export Data</h3>
+                    <p style="color:var(--text-muted); margin-bottom:15px">Download all your leads and data as a CSV file.</p>
+                    <button class="btn btn-secondary" onclick="app.exportCSV()">Export to CSV</button>
+                </div>
+
+                <div class="resource-card" style="border-color: var(--accent-red);">
+                    <h3 class="res-title" style="color:var(--accent-red)">🗑️ Reset Data</h3>
+                    <p style="color:var(--text-muted); margin-bottom:15px">Permanently delete all leads and stats. This cannot be undone.</p>
+                    <button class="btn btn-danger" onclick="app.resetData()">Delete Everything</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. SETTINGS VIEW -->
+        <div id="view-settings" class="view-section">
+            <div class="page-header"><h2 class="page-title">Settings</h2></div>
+            <div style="padding: 40px;">
+                <p>User preferences and configuration options coming soon.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Edit Resource Modal -->
+    <div id="modal-overlay">
+        <div class="modal-box" id="modal-content"></div>
+    </div>
+
+    <!-- WhatsApp Template Selector Modal -->
+    <div id="wa-template-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); z-index:200; justify-content:center; align-items:center; backdrop-filter: blur(5px);">
+        <div class="modal-box" style="width:400px; max-width:90%; box-shadow: 0 20px 50px rgba(0,0,0,0.1);">
+            <h3 style="margin-top:0; margin-bottom: 20px;">Select WhatsApp Template</h3>
+            <div id="wa-template-list" style="display:flex; flex-direction:column; gap:10px; max-height:300px; overflow-y:auto; margin-bottom: 20px;">
+                <!-- Filled by JS -->
+            </div>
+            <button class="btn btn-secondary" style="width:100%" onclick="document.getElementById('wa-template-modal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Focus Mode Overlay -->
+    <div id="focus-view" class="hidden">
+        <div class="focus-card">
+            <!-- AUTO DIALER PANEL -->
+            <div id="auto-dial-panel" class="auto-dial-panel hidden">
+                <div style="display:flex; align-items:center;">
+                    <span style="font-size:1.5rem; margin-right:15px;">🤖</span>
+                    <div>
+                        <div style="font-weight:800; font-size:0.75rem; text-transform:uppercase; color:var(--accent-green);">Auto Dial Active</div>
+                        <div id="auto-dial-status" class="call-status status-waiting">Ready for next call...</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:15px; align-items:center;">
+                    <span id="auto-dial-timer" class="hidden timer-badge" style="font-size:1.5rem;">3s</span>
+                    <button class="btn btn-sm btn-danger" onclick="app.stopAutoDial()">STOP</button>
+                </div>
+            </div>
+
+            <div class="focus-header">
+                <div style="flex-grow: 1;">
+                    <h1 id="focus-name" style="margin:0; font-size: 2rem; font-weight: 800;">Owner Name</h1>
+                    <div style="display:flex; align-items:center; gap: 12px; margin-top: 8px;">
+                        <div id="focus-business" style="color:var(--text-main); font-size: 1.2rem; font-weight: 500;">Business Name</div>
+                        <span id="focus-status-badge" class="status-badge">NEW</span>
+                        <div class="flex gap-2">
+                            <a id="link-website" href="#" target="_blank" class="icon-btn" title="Website">🌐</a>
+                            <a id="link-maps" href="#" target="_blank" class="icon-btn" title="Google Maps">📍</a>
+                        </div>
+                    </div>
+                    <div class="meta-tags" id="focus-meta-tags"></div>
+                </div>
+                <div style="text-align: right; min-width: 140px;">
+                    <div style="margin-bottom: 5px;">
+                        <span style="color:var(--text-muted); font-size:0.7rem; font-weight: 700; letter-spacing: 1px;">VALUE</span>
+                        <input type="number" id="focus-value" class="val-input" style="font-size: 1.5rem; width: 100%; border-bottom: 2px solid var(--border);">
+                    </div>
+                    <div class="tag" id="focus-score" style="background: var(--primary-black); color: white;">Score: 0</div>
+                </div>
+            </div>
+
+            <div class="focus-details">
+                <div class="focus-field">
+                    <label>Phone</label>
+                    <input type="text" id="focus-phone" class="notes-input" style="min-height:auto; font-family:monospace; font-size:1.2rem; font-weight:700;" onchange="app.updatePhone(this.value)">
+                </div>
+                <div class="focus-field">
+                    <label>Change Status (Ends Call & Next)</label>
+                    <select id="focus-status-select" class="status-select" style="width: 100%; font-size: 1.1rem; padding: 10px; border: 1px solid var(--border); background: var(--bg-main);"></select>
+                </div>
+                <div class="focus-field">
+                    <label>City & Address</label>
+                    <div>
+                        <span id="focus-city" style="color: var(--text-main); font-weight: 700;">-</span>
+                        <span id="focus-address" style="font-size: 0.95rem; color: var(--text-muted); display:block;">-</span>
+                    </div>
+                </div>
+                <div class="focus-field">
+                    <label>Schedule Next Action</label>
+                    <input type="datetime-local" id="focus-schedule" class="notes-input" style="min-height: auto; font-family:inherit;" onchange="app.updateSchedule(this.value)">
+                </div>
+                <div class="focus-field" style="grid-column: span 2;">
+                    <label>Sales Notes</label>
+                    <textarea id="focus-notes" class="notes-input" style="height: 120px; font-size: 1rem;"></textarea>
+                </div>
+            </div>
+
+            <div class="focus-actions">
+                <button class="btn btn-outline btn-lg" onclick="app.prevFocusLead()">⏮ Prev</button>
+                <button class="btn btn-primary btn-lg" onclick="app.handleCall(true)">📞 Call</button>
+                <button class="btn btn-success btn-lg" onclick="app.handleWhatsapp(true)">💬 WhatsApp</button>
+                <button class="btn btn-outline btn-lg" onclick="app.nextFocusLead()">Next ⏭</button>
+                
+                <!-- Auto Dial Trigger -->
+                <button id="btn-start-autodial" class="btn btn-secondary btn-lg" style="border-color: var(--accent-green); color:var(--accent-green); margin-left: 20px;" onclick="app.startAutoDial()">🤖 Auto Dial</button>
+            </div>
+        </div>
+        <button class="btn btn-secondary" style="position: absolute; top: 30px; right: 30px;" onclick="app.toggleFocusMode()">✕ Close</button>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast">Action Saved</div>
+
+    <script>
+        const STATUS_LIST = ['Called', 'No Answer', 'Connected', 'Call Back Later', 'Interested', 'Not Interested', 'Follow-up', 'Follow-up 2', 'Follow-up 3', 'Appointment Booked', 'No Show', 'Demo Done', 'Closed Won', 'Closed Lost'];
+        const getStatusClass = (status) => 'st-' + status.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+
+        // Sample Data for Fresh Install
+        const DEFAULT_RESOURCES = {
+            wa: [
+                { id: '1', title: 'Intro (Casual)', content: 'Hi {Owner Name}, I came across your business {Business Name} and loved what you are doing. We help similar businesses scale. Are you open to a quick chat?' },
+                { id: '2', title: 'Follow Up', content: 'Hi {Owner Name}, just bubbling this up to the top of your inbox. Let me know if you have 5 mins this week.' }
+            ],
+            script: [
+                { id: '1', title: 'Gatekeeper', content: 'Hi, this is [My Name] calling for {Owner Name}. Is he/she available?' },
+                { id: '2', title: 'Value Prop', content: 'We help businesses like {Business Name} automate their sales process. I noticed you currently...' }
+            ]
+        };
+
+        const app = {
+            data: [], 
+            filteredData: [],
+            activeFilterGroup: 'total',
+            stats: { lastReset: null, calls: 0, whatsapp: 0 },
+            resources: DEFAULT_RESOURCES,
+            focusIndex: 0,
+            isFocusMode: false,
+            
+            // Auto Dial State
+            isAutoDialing: false,
+            autoDialTimer: null,
+            callInProgress: false,
+
+            init() {
+                this.loadData();
+                this.checkDailyReset();
+                document.getElementById('date-display').innerText = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                this.renderStats();
+                this.populateFilters();
+                this.renderResources();
+                
+                // Set default view
+                this.setView('dashboard');
+                
+                document.addEventListener('keydown', (e) => this.handleShortcuts(e));
+            },
+
+            // --- VIEW MANAGEMENT ---
+            setView(viewName, filter = null) {
+                // Update Sidebar
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                
+                // Map logical views to DOM IDs
+                let domId = 'view-' + viewName;
+                if (viewName === 'pipeline') domId = 'view-leads'; 
+                
+                // Handle Leads Sub-pages
+                if (viewName === 'leads') {
+                    document.getElementById('nav-leads').classList.add('active');
+                    if (filter) this.quickFilter(filter);
+                    document.getElementById('view-dashboard').classList.remove('active');
+                    document.getElementById('view-resources').classList.remove('active');
+                    document.getElementById('view-data').classList.remove('active');
+                    document.getElementById('view-settings').classList.remove('active');
+                    document.getElementById('view-leads').classList.add('active');
+                    return;
+                }
+
+                // Handle basic pages
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                const target = document.getElementById(domId);
+                if(target) target.classList.add('active');
+
+                // Highlight Sidebar
+                if (viewName === 'dashboard') document.getElementById('nav-dashboard').classList.add('active');
+                if (viewName === 'pipeline') { 
+                    // Reuse leads view but could have specific pipeline logic if needed
+                    // For now, treat as total leads
+                    this.quickFilter('total'); 
+                }
+                if (viewName === 'resources') document.getElementById('nav-resources').classList.add('active');
+                if (viewName === 'data') document.getElementById('nav-data').classList.add('active');
+                if (viewName === 'settings') document.getElementById('nav-settings').classList.add('active');
+            },
+
+            // --- DATA ---
+            loadData() {
+                const storedLeads = localStorage.getItem('ownit_leads');
+                const storedStats = localStorage.getItem('ownit_stats');
+                const storedRes = localStorage.getItem('ownit_resources_v2'); 
+                if (storedLeads) this.data = JSON.parse(storedLeads);
+                if (storedStats) this.stats = JSON.parse(storedStats);
+                if (storedRes) this.resources = JSON.parse(storedRes);
+            },
+
+            saveData() {
+                localStorage.setItem('ownit_leads', JSON.stringify(this.data));
+                localStorage.setItem('ownit_stats', JSON.stringify(this.stats));
+                localStorage.setItem('ownit_resources_v2', JSON.stringify(this.resources));
+                this.renderStats();
+            },
+
+            checkDailyReset() {
+                const today = new Date().toDateString();
+                if (this.stats.lastReset !== today) {
+                    this.stats.calls = 0;
+                    this.stats.whatsapp = 0;
+                    this.stats.lastReset = today;
+                    this.saveData();
+                }
+            },
+
+            // --- AUTO DIALER LOGIC ---
+            startAutoDial() {
+                this.isAutoDialing = true;
+                this.callInProgress = false; 
+                
+                document.getElementById('btn-start-autodial').classList.add('hidden');
+                document.getElementById('auto-dial-panel').classList.remove('hidden');
+                
+                this.processAutoDialStep();
+            },
+
+            stopAutoDial() {
+                this.isAutoDialing = false;
+                clearTimeout(this.autoDialTimer);
+                
+                document.getElementById('btn-start-autodial').classList.remove('hidden');
+                document.getElementById('auto-dial-panel').classList.add('hidden');
+                
+                this.updateAutoDialUI("Stopped", false);
+            },
+
+            processAutoDialStep() {
+                if (!this.isAutoDialing) return;
+
+                if (this.callInProgress) {
+                    this.updateAutoDialUI("On Call...", false);
+                    return;
+                }
+
+                let count = 3;
+                const timerEl = document.getElementById('auto-dial-timer');
+                timerEl.classList.remove('hidden');
+                timerEl.innerText = count + 's';
+                
+                this.updateAutoDialUI(`Dialing next lead...`, false);
+
+                if (this.autoDialTimer) clearInterval(this.autoDialTimer);
+
+                const countdown = setInterval(() => {
+                    if (!this.isAutoDialing) { clearInterval(countdown); return; }
+                    count--;
+                    timerEl.innerText = count + 's';
+                    
+                    if (count <= 0) {
+                        clearInterval(countdown);
+                        timerEl.classList.add('hidden');
+                        this.triggerAutoDial();
+                    }
+                }, 1000);
+                
+                this.autoDialTimer = countdown; 
+            },
+
+            triggerAutoDial() {
+                if (!this.isAutoDialing) return;
+                
+                this.handleCall(true); 
+                
+                this.callInProgress = true;
+                this.updateAutoDialUI("📞 Call In Progress", true);
+                this.showToast("Select a Status to end call & continue");
+            },
+
+            updateAutoDialUI(statusText, isPulse) {
+                const el = document.getElementById('auto-dial-status');
+                el.innerText = statusText;
+                if (isPulse) {
+                    el.className = 'call-status status-on-call';
+                } else {
+                    el.className = 'call-status status-waiting';
+                }
+            },
+
+            // --- RESOURCES (TEMPLATES) ---
+            renderResources() {
+                const waContainer = document.getElementById('list-wa');
+                const scriptContainer = document.getElementById('list-script');
+                waContainer.innerHTML = ''; scriptContainer.innerHTML = '';
+
+                const createCard = (item, type) => `
+                    <div class="resource-card">
+                        <div class="res-title">${item.title}</div>
+                        <div class="res-preview">${item.content}</div>
+                        <div class="res-actions">
+                            <button class="btn btn-sm btn-secondary" onclick="app.openResourceModal('${type}', '${item.id}')">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="app.deleteResource('${type}', '${item.id}')">Delete</button>
+                        </div>
+                    </div>
+                `;
+
+                if(this.resources.wa.length === 0) waContainer.innerHTML = '<div class="empty-placeholder">No templates yet</div>';
+                else this.resources.wa.forEach(item => waContainer.innerHTML += createCard(item, 'wa'));
+
+                if(this.resources.script.length === 0) scriptContainer.innerHTML = '<div class="empty-placeholder">No scripts yet</div>';
+                else this.resources.script.forEach(item => scriptContainer.innerHTML += createCard(item, 'script'));
+            },
+
+            openResourceModal(type, id = null) {
+                const isEdit = id !== null;
+                let item = { title: '', content: '' };
+                if (isEdit) item = this.resources[type].find(r => r.id === id);
+
+                const title = type === 'wa' ? "WhatsApp Template" : "Cold Call Script";
+                const content = `
+                    <h2 style="margin-top:0">${isEdit ? 'Edit' : 'New'} ${title}</h2>
+                    <label style="display:block; margin-bottom:5px; font-weight:700; font-size:0.8rem">TITLE</label>
+                    <input type="text" id="res-title" value="${item.title}" style="width:100%; margin-bottom:15px;">
+                    
+                    <label style="display:block; margin-bottom:5px; font-weight:700; font-size:0.8rem">CONTENT</label>
+                    <p style="color:#666; font-size:0.8rem; margin-top:0">Variables: {Owner Name}, {Business Name}, {City}</p>
+                    <textarea id="res-content" class="notes-input" style="height:150px; font-size:0.9rem;">${item.content}</textarea>
+                    
+                    <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+                        <button class="btn btn-secondary" onclick="document.getElementById('modal-overlay').style.display='none'">Cancel</button>
+                        <button class="btn btn-primary" onclick="app.saveResource('${type}', '${id}')">Save</button>
+                    </div>
+                `;
+                document.getElementById('modal-content').innerHTML = content;
+                document.getElementById('modal-overlay').style.display = 'flex';
+            },
+
+            saveResource(type, id) {
+                const title = document.getElementById('res-title').value;
+                const content = document.getElementById('res-content').value;
+                if(!title || !content) return alert("Please fill fields");
+
+                if (id !== 'null') {
+                    const idx = this.resources[type].findIndex(r => r.id === id);
+                    if(idx !== -1) {
+                        this.resources[type][idx].title = title;
+                        this.resources[type][idx].content = content;
+                    }
+                } else {
+                    this.resources[type].push({
+                        id: Date.now().toString(),
+                        title: title,
+                        content: content
+                    });
+                }
+                this.saveData();
+                this.renderResources();
+                document.getElementById('modal-overlay').style.display = 'none';
+                this.showToast("Saved Successfully");
+            },
+
+            deleteResource(type, id) {
+                if(confirm("Delete this template?")) {
+                    this.resources[type] = this.resources[type].filter(r => r.id !== id);
+                    this.saveData();
+                    this.renderResources();
+                }
+            },
+
+            // --- IMPORT / EXPORT ---
+            parseCSV(file) {
+                if(!file) return;
+                Papa.parse(file, {
+                    header: true, skipEmptyLines: true,
+                    complete: (results) => {
+                        let newLeads = 0;
+                        const headers = (results.meta.fields || Object.keys(results.data[0] || {})).map(h => h.trim());
+
+                        // Smart Key Matcher
+                        const findColumns = (keywords, exclusions = []) => {
+                            return headers.filter(h => {
+                                const lower = h.toLowerCase();
+                                return keywords.some(k => lower.includes(k)) && 
+                                       !exclusions.some(ex => lower.includes(ex));
+                            });
+                        };
+
+                        // Define column priorities - Updated for robustness
+                        const phoneCols = findColumns(['whatsapp', 'phone', 'mobile', 'cell', 'tel', 'contact no', 'contact number']);
+                        // Note: 'contact' removed from phone keywords to avoid matching "Contact Name"
+                        
+                        const nameCols = findColumns(['owner', 'name', 'contact', 'person', 'customer'], ['phone', 'email', 'date', 'id', 'business', 'company']);
+                        const businessCols = findColumns(['business', 'company', 'firm', 'organization']);
+                        const emailCols = findColumns(['email', 'mail']);
+                        const cityCols = findColumns(['city', 'town', 'location']);
+                        const addressCols = findColumns(['address', 'street', 'ddress']); 
+                        const scheduleCols = findColumns(['appointment', 'date', 'time', 'schedule']);
+                        const scoreCols = findColumns(['score', 'rating']);
+                        const noteCols = findColumns(['note', 'remark', 'comment']);
+                        const websiteKey = findColumns(['website', 'url', 'site', 'link']);
+                        const mapKey = findColumns(['map', 'google']);
+                        
+                        results.data.forEach(row => {
+                            const getVal = (cols, isPhone = false) => {
+                                for (let col of cols) {
+                                    let val = row[col];
+                                    if (val !== undefined && val !== null && val.toString().trim() !== '') {
+                                        val = val.toString().trim();
+                                        if (isPhone) {
+                                            // Validation: Must look like a phone number (digits exists)
+                                            // Strip spaces/dashes to check length
+                                            const digits = val.replace(/[^0-9]/g, '');
+                                            if (digits.length < 5) continue; // Too short to be a phone
+                                        }
+                                        return val;
+                                    }
+                                }
+                                return '';
+                            };
+
+                            // Skip empty rows (no phone AND no name)
+                            if (!getVal(phoneCols, true) && !getVal(nameCols) && !getVal(businessCols)) return;
+
+                            const id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+                            
+                            // Fallback for name if empty
+                            let finalName = getVal(nameCols);
+                            if (!finalName) finalName = getVal(businessCols) || 'Unknown Lead';
+
+                            const lead = {
+                                id: id,
+                                ownerName: finalName,
+                                phone: getVal(phoneCols, true), 
+                                email: getVal(emailCols),
+                                businessName: getVal(businessCols),
+                                city: getVal(cityCols),
+                                address: getVal(addressCols),
+                                status: row['Lead Status'] || row['Status'] || 'New',
+                                score: getVal(scoreCols) || '0',
+                                notes: getVal(noteCols),
+                                value: 0, 
+                                website: getVal(websiteKey),
+                                maps: getVal(mapKey),
+                                rating: row['Rating'] || '',
+                                reviews: row['Reviews'] || '',
+                                scheduledAt: getVal(scheduleCols),
+                                lastCall: null, lastWa: null, created_at: new Date().toISOString()
+                            };
+
+                            // Dedup check by phone
+                            const phoneExists = lead.phone && this.data.some(d => d.phone === lead.phone);
+                            if (!phoneExists) {
+                                this.data.push(lead);
+                                newLeads++;
+                            }
+                        });
+                        
+                        this.saveData(); 
+                        this.populateFilters(); 
+                        this.handleSearch(); 
+                        this.showToast(`Imported ${newLeads} leads`);
+                        this.setView('leads', 'total'); 
+                    }
+                });
+            },
+
+            exportCSV() {
+                const csv = Papa.unparse(this.data);
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ownit_crm_export.csv';
+                a.click();
+            },
+
+            resetData() {
+                if(confirm("⚠ WARNING: This will delete ALL leads and stats permanently.")) {
+                    localStorage.removeItem('ownit_leads'); localStorage.removeItem('ownit_stats'); location.reload();
+                }
+            },
+
+            // --- LEADS & STATS LOGIC ---
+            renderStats() {
+                // Safely set element text
+                const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+                
+                setVal('stat-total', this.data.length);
+                setVal('stat-calls', this.stats.calls);
+                setVal('stat-wa', this.stats.whatsapp);
+
+                const counts = { connected: 0, interested: 0, not_interested: 0, followup: 0, callback: 0, booked: 0, won: 0, lost: 0, noshow: 0 };
+                const upcoming = [];
+
+                this.data.forEach(l => {
+                    if (l.status === 'Connected') counts.connected++;
+                    if (l.status === 'Interested') counts.interested++;
+                    if (l.status === 'Not Interested') counts.not_interested++;
+                    if (['Follow-up', 'Follow-up 2', 'Follow-up 3'].includes(l.status)) counts.followup++;
+                    if (l.status === 'Call Back Later') counts.callback++;
+                    if (l.status === 'Appointment Booked') counts.booked++;
+                    if (l.status === 'Closed Won') counts.won++;
+                    if (l.status === 'Closed Lost') counts.lost++;
+                    if (l.status === 'No Show') counts.noshow++;
+                    
+                    // Populate upcoming schedule
+                    if (l.scheduledAt) {
+                        const d = new Date(l.scheduledAt);
+                        if (!isNaN(d.getTime()) && d > new Date()) {
+                            upcoming.push({ ...l, dateObj: d });
+                        }
+                    }
+                });
+
+                setVal('stat-connected', counts.connected);
+                setVal('stat-interested', counts.interested);
+                setVal('stat-not-interested', counts.not_interested);
+                setVal('stat-followups', counts.followup);
+                setVal('stat-booked', counts.booked);
+                setVal('stat-won', counts.won);
+                setVal('stat-callbacks', counts.callback);
+                setVal('stat-lost', counts.lost);
+                setVal('stat-noshow', counts.noshow);
+                
+                const conv = this.data.length > 0 ? ((counts.won / this.data.length) * 100).toFixed(1) : 0;
+                setVal('stat-conv', conv + '%');
+
+                // Render Upcoming List
+                upcoming.sort((a,b) => a.dateObj - b.dateObj);
+                const upContainer = document.getElementById('upcoming-list');
+                if(upContainer) {
+                    upContainer.innerHTML = '';
+                    if(upcoming.length === 0) {
+                        upContainer.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-muted)">No scheduled calls found.</div>';
+                    } else {
+                        upcoming.slice(0, 10).forEach(l => {
+                            const timeStr = l.dateObj.toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+                            upContainer.innerHTML += `
+                                <div class="callback-item">
+                                    <div>
+                                        <span class="cb-time">${timeStr}</span>
+                                        <span class="cb-name">${l.ownerName}</span>
+                                        <span class="cb-meta">${l.businessName} • ${l.status}</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-primary" onclick="app.openLead('${l.id}')">Call Now</button>
+                                </div>
+                            `;
+                        });
+                    }
+                }
+            },
+
+            populateFilters() {
+                const cities = [...new Set(this.data.map(l => l.city).filter(c => c))].sort();
+                const citySelect = document.getElementById('filter-city');
+                citySelect.innerHTML = '<option value="All">All Cities</option>' + cities.map(c => `<option value="${c}">${c}</option>`).join('');
+                
+                const statusSelect = document.getElementById('filter-status');
+                statusSelect.innerHTML = '<option value="All">All Statuses</option>' + STATUS_LIST.map(s => `<option value="${s}">${s}</option>`).join('');
+            },
+
+            quickFilter(type) {
+                const titleMap = {
+                    'total': 'ALL LEADS', 'calls-today': 'CALLS TODAY', 'wa-today': 'WHATSAPP TODAY',
+                    'follow-up': 'FOLLOW-UPS', 'booked': 'APPOINTMENTS', 'connected': 'CONNECTED',
+                    'won': 'CLOSED WON', 'lost': 'CLOSED LOST', 'interested': 'INTERESTED',
+                    'call-back': 'CALL BACKS', 'lost': 'LOST DEALS', 'no-show': 'NO SHOWS', 'not-interested': 'NOT INTERESTED'
+                };
+                document.getElementById('list-title').innerText = titleMap[type] || 'LEADS';
+                
+                document.getElementById('filter-status').value = 'All';
+                document.querySelectorAll('.stat-card').forEach(el => el.classList.remove('active-filter'));
+                
+                const map = {
+                    'total': 'card-total', 'calls-today': 'card-calls', 'wa-today': 'card-wa', 'connected': 'card-connected',
+                    'interested': 'card-interested', 'follow-up': 'card-followup', 'booked': 'card-booked', 'won': 'card-won',
+                    'call-back': 'card-callback', 'lost': 'card-lost', 'no-show': 'card-noshow', 'not-interested': 'card-not-interested'
+                };
+                if(map[type]) {
+                    const el = document.querySelector('.' + map[type]);
+                    if(el) el.classList.add('active-filter');
+                }
+                
+                this.activeFilterGroup = type;
+                this.handleSearch();
+            },
+
+            handleSearch() {
+                const query = document.getElementById('search-box').value.toLowerCase();
+                const statusFilter = document.getElementById('filter-status').value;
+                const cityFilter = document.getElementById('filter-city').value;
+                const segmentFilter = document.getElementById('filter-segment').value;
+                const today = new Date().toDateString();
+
+                this.filteredData = this.data.filter(item => {
+                    const matchQuery = (item.ownerName.toLowerCase().includes(query) || item.phone.includes(query) || item.businessName.toLowerCase().includes(query));
+                    let matchGroup = true;
+                    if (this.activeFilterGroup && this.activeFilterGroup !== 'total') {
+                        if (this.activeFilterGroup === 'calls-today') matchGroup = item.lastCall === today;
+                        else if (this.activeFilterGroup === 'wa-today') matchGroup = item.lastWa === today;
+                        else if (this.activeFilterGroup === 'connected') matchGroup = item.status === 'Connected';
+                        else if (this.activeFilterGroup === 'interested') matchGroup = item.status === 'Interested';
+                        else if (this.activeFilterGroup === 'not-interested') matchGroup = item.status === 'Not Interested';
+                        else if (this.activeFilterGroup === 'follow-up') matchGroup = ['Follow-up', 'Follow-up 2', 'Follow-up 3'].includes(item.status);
+                        else if (this.activeFilterGroup === 'booked') matchGroup = item.status === 'Appointment Booked';
+                        else if (this.activeFilterGroup === 'won') matchGroup = item.status === 'Closed Won';
+                        else if (this.activeFilterGroup === 'call-back') matchGroup = item.status === 'Call Back Later';
+                        else if (this.activeFilterGroup === 'lost') matchGroup = item.status === 'Closed Lost';
+                        else if (this.activeFilterGroup === 'no-show') matchGroup = item.status === 'No Show';
+                    }
+                    const matchStatus = statusFilter === 'All' || item.status === statusFilter;
+                    const matchCity = cityFilter === 'All' || item.city === cityFilter;
+                    let matchSegment = true;
+                    const temp = this.getLeadTemp(item);
+                    if (segmentFilter === 'Hot') matchSegment = temp === 'Hot';
+                    else if (segmentFilter === 'Warm') matchSegment = temp === 'Warm';
+                    else if (segmentFilter === 'Cold') matchSegment = temp === 'Cold';
+                    else if (segmentFilter === 'Interested') matchSegment = item.status === 'Interested';
+                    else if (segmentFilter === 'NotInterested') matchSegment = item.status === 'Not Interested';
+                    else if (segmentFilter === 'FollowUp') matchSegment = item.status.toLowerCase().includes('follow-up');
+
+                    return matchQuery && matchGroup && matchStatus && matchCity && matchSegment;
+                });
+                this.renderTable();
+            },
+            
+            handleFilter() { this.handleSearch(); },
+
+            getLeadTemp(lead) {
+                const s = parseInt(lead.score) || 0;
+                if (['Interested', 'Appointment Booked', 'Closed Won'].includes(lead.status) || s >= 80) return 'Hot';
+                if (['Connected', 'Follow-up', 'Follow-up 2', 'Follow-up 3'].includes(lead.status) || s >= 50) return 'Warm';
+                return 'Cold';
+            },
+
+            openLead(id) {
+                let index = this.filteredData.findIndex(l => l.id === id);
+                if (index !== -1) {
+                    this.focusIndex = index;
+                    this.isFocusMode = true;
+                    document.getElementById('focus-view').classList.remove('hidden');
+                    this.renderFocusMode();
+                }
+            },
+
+            renderTable() {
+                const tbody = document.getElementById('leads-body');
+                tbody.innerHTML = '';
+                if (this.filteredData.length === 0) { document.getElementById('empty-state').classList.remove('hidden'); return; }
+                document.getElementById('empty-state').classList.add('hidden');
+                
+                const fragment = document.createDocumentFragment();
+                this.filteredData.slice(0, 100).forEach(lead => {
+                    const tr = document.createElement('tr');
+                    tr.classList.add('fade-in-row', 'lead-row');
+                    tr.onclick = (e) => {
+                        if(['BUTTON','SELECT','INPUT','TEXTAREA','A'].includes(e.target.tagName)) return;
+                        app.openLead(lead.id);
+                    };
+                    const statusClass = getStatusClass(lead.status);
+                    tr.innerHTML = `
+                        <td class="font-bold">${this.escapeHtml(lead.ownerName)}</td>
+                        <td style="font-family:monospace; color:var(--text-muted);">${this.escapeHtml(lead.phone)}</td>
+                        <td>${this.truncate(lead.businessName, 20)}</td>
+                        <td>${this.truncate(lead.city, 15)}</td>
+                        <td>
+                            <select class="status-select ${statusClass}" onchange="app.updateStatus('${lead.id}', this.value, this)">
+                                ${this.getStatusOptionsHTML(lead.status)}
+                            </select>
+                        </td>
+                        <td><input type="number" class="val-input" value="${lead.value || 0}" onchange="app.updateValue('${lead.id}', this.value)"></td>
+                        <td>${lead.score}</td>
+                        <td><textarea class="notes-input" style="min-height:38px" onchange="app.updateNote('${lead.id}', this.value)">${this.escapeHtml(lead.notes)}</textarea></td>
+                        <td>
+                            <div class="actions-cell">
+                                <button class="btn btn-primary btn-sm" onclick="app.handleCall(false, '${lead.id}')">📞</button>
+                                <button class="btn btn-success btn-sm" onclick="app.handleWhatsapp(false, '${lead.id}')">💬</button>
+                            </div>
+                        </td>
+                    `;
+                    fragment.appendChild(tr);
+                });
+                tbody.appendChild(fragment);
+            },
+
+            updateStatus(id, newStatus, selectElement) {
+                const lead = this.data.find(l => l.id === id);
+                if (lead) {
+                    lead.status = newStatus;
+                    if(selectElement) selectElement.className = `status-select ${getStatusClass(newStatus)}`;
+                    this.saveData(); this.showToast('Updated: ' + newStatus);
+                    
+                    if(this.isFocusMode) {
+                        this.renderFocusMode();
+                        if (this.isAutoDialing && this.callInProgress) {
+                            this.callInProgress = false; 
+                            this.nextFocusLead(); 
+                        }
+                    }
+                }
+            },
+            updateNote(id, note) { const lead = this.data.find(l => l.id === id); if (lead) { lead.notes = note; this.saveData(); } },
+            updateValue(id, val) { const lead = this.data.find(l => l.id === id); if (lead) { lead.value = parseFloat(val) || 0; this.saveData(); } },
+            updatePhone(val) {
+                const lead = this.data.find(l => l.id === this.filteredData[this.focusIndex].id);
+                if(lead) {
+                    lead.phone = val;
+                    this.saveData();
+                    this.renderTable();
+                }
+            },
+            
+            updateSchedule(val) {
+                const lead = this.data.find(l => l.id === this.filteredData[this.focusIndex].id);
+                if (lead) {
+                    lead.scheduledAt = val;
+                    this.saveData();
+                    this.showToast("Schedule updated");
+                }
+            },
+
+            getStatusOptionsHTML(current) {
+                const list = STATUS_LIST.includes(current) ? STATUS_LIST : [current, ...STATUS_LIST];
+                return list.map(s => `<option value="${s}" ${s === current ? 'selected' : ''}>${s}</option>`).join('');
+            },
+            getCleanPhone(phone) { 
+                if(!phone) return '';
+                // Allow + at the start, then digits
+                return phone.toString().replace(/[^0-9+]/g, ''); 
+            },
+
+            handleCall(isFocus, id = null) {
+                const lead = isFocus ? this.filteredData[this.focusIndex] : this.data.find(l => l.id === id);
+                if (!lead || !lead.phone) {
+                    if(this.isAutoDialing) {
+                        this.showToast("No phone number, skipping...");
+                        setTimeout(() => this.nextFocusLead(), 1500);
+                    } else if(isFocus) {
+                        // Highlight the phone input
+                        document.getElementById('focus-phone').focus();
+                        this.showToast("Please enter phone number");
+                    }
+                    return;
+                }
+                this.stats.calls++; lead.lastCall = new Date().toDateString();
+                if (lead.status === 'New') lead.status = 'Called';
+                this.saveData(); this.renderTable(); 
+                if(isFocus && !this.isAutoDialing) this.renderFocusMode();
+                else if (isFocus) this.renderFocusMode(); 
+
+                window.location.href = `tel:${this.getCleanPhone(lead.phone)}`;
+            },
+
+            handleWhatsapp(isFocus, id = null) {
+                const lead = isFocus ? this.filteredData[this.focusIndex] : this.data.find(l => l.id === id);
+                if (!lead || !lead.phone) {
+                    if(isFocus) document.getElementById('focus-phone').focus();
+                    return this.showToast("No phone number");
+                }
+                
+                // Show Template Modal
+                const container = document.getElementById('wa-template-list');
+                container.innerHTML = '';
+                
+                // Add default "Direct Message" option
+                container.innerHTML += `
+                    <div class="template-item" onclick="app.sendWhatsapp(null, '${lead.id}')">
+                        <div class="template-title">⚡ Direct Message (No Template)</div>
+                    </div>
+                `;
+
+                if (this.resources.wa && this.resources.wa.length > 0) {
+                    this.resources.wa.forEach(t => {
+                        // Pass template content safely
+                        const safeContent = this.escapeHtml(t.content).replace(/'/g, "\\'");
+                        container.innerHTML += `
+                            <div class="template-item" onclick="app.sendWhatsapp('${safeContent}', '${lead.id}')">
+                                <div class="template-title">${t.title}</div>
+                                <div class="template-preview">${t.content}</div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    container.innerHTML += `<div style="padding:10px; color:#999; font-size:0.9rem;">No templates found. <a href="#" onclick="app.setView('resources'); document.getElementById('wa-template-modal').style.display='none'">Create one?</a></div>`;
+                }
+
+                document.getElementById('wa-template-modal').style.display = 'flex';
+            },
+
+            sendWhatsapp(templateContent, leadId) {
+                const lead = this.data.find(l => l.id === leadId);
+                if (!lead) return;
+
+                this.stats.whatsapp++; 
+                lead.lastWa = new Date().toDateString();
+                if (lead.status === 'New') lead.status = 'Connected';
+                this.saveData(); 
+                this.renderTable(); 
+                if(this.isFocusMode) this.renderFocusMode();
+                
+                document.getElementById('wa-template-modal').style.display = 'none';
+
+                let msg = "";
+                if (templateContent) {
+                    msg = templateContent
+                        .replace('{Owner Name}', lead.ownerName || '')
+                        .replace('{Business Name}', lead.businessName || '')
+                        .replace('{City}', lead.city || '');
+                }
+                
+                window.open(`https://wa.me/${this.getCleanPhone(lead.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
+            },
+
+            toggleFocusMode() {
+                if (this.isFocusMode) {
+                    this.isFocusMode = false; 
+                    this.stopAutoDial();
+                    document.getElementById('focus-view').classList.add('hidden');
+                    this.handleSearch();
+                } else {
+                    if(this.filteredData.length === 0) return alert("No leads!");
+                    if(this.focusIndex === undefined) this.focusIndex = 0;
+                    this.isFocusMode = true; document.getElementById('focus-view').classList.remove('hidden');
+                    this.renderFocusMode();
+                }
+            },
+
+            renderFocusMode() {
+                const lead = this.filteredData[this.focusIndex];
+                
+                const adPanel = document.getElementById('auto-dial-panel');
+                const startBtn = document.getElementById('btn-start-autodial');
+                if (this.isAutoDialing) {
+                    adPanel.classList.remove('hidden');
+                    startBtn.classList.add('hidden');
+                } else {
+                    adPanel.classList.add('hidden');
+                    startBtn.classList.remove('hidden');
+                }
+
+                document.getElementById('focus-name').innerText = lead.ownerName;
+                document.getElementById('focus-business').innerText = lead.businessName;
+                document.getElementById('focus-phone').value = lead.phone || ''; // Input value
+                
+                if(!lead.phone) {
+                    document.getElementById('focus-phone').style.borderColor = 'var(--accent-red)';
+                    document.getElementById('focus-phone').placeholder = "NO PHONE NUMBER";
+                } else {
+                    document.getElementById('focus-phone').style.borderColor = 'var(--border)';
+                }
+
+                document.getElementById('focus-city').innerText = lead.city;
+                document.getElementById('focus-score').innerText = 'Score: ' + lead.score;
+                document.getElementById('focus-address').innerText = lead.address;
+                
+                const sBadge = document.getElementById('focus-status-badge'); sBadge.innerText = lead.status;
+                const dummy = document.createElement('div'); dummy.className = getStatusClass(lead.status); document.body.appendChild(dummy);
+                const col = getComputedStyle(dummy).color; document.body.removeChild(dummy);
+                sBadge.style.color = col; sBadge.style.borderColor = col; sBadge.style.background = col.replace('rgb', 'rgba').replace(')', ', 0.1)');
+
+                const meta = document.getElementById('focus-meta-tags'); meta.innerHTML = '';
+                const temp = this.getLeadTemp(lead);
+                meta.innerHTML += `<div class="tag-pill tag-${temp.toLowerCase()}">${temp === 'Hot' ? '🔥 Hot' : temp === 'Warm' ? '🌤️ Warm' : '❄️ Cold'}</div>`;
+                if(lead.rating) meta.innerHTML += `<div class="tag-pill tag-rating">⭐ ${lead.rating}</div>`;
+                
+                const web = document.getElementById('link-website');
+                if (lead.website) { web.href = lead.website.startsWith('http') ? lead.website : 'https://' + lead.website; web.classList.remove('hidden'); } else web.classList.add('hidden');
+                
+                const q = encodeURIComponent((lead.businessName || '') + ' ' + (lead.city || '') + ' ' + (lead.address || ''));
+                document.getElementById('link-maps').href = lead.maps || `https://www.google.com/maps/search/?api=1&query=${q}`;
+
+                document.getElementById('focus-value').value = lead.value || 0;
+                document.getElementById('focus-notes').value = lead.notes;
+                document.getElementById('focus-schedule').value = lead.scheduledAt || '';
+                
+                const statusSelect = document.getElementById('focus-status-select');
+                statusSelect.innerHTML = this.getStatusOptionsHTML(lead.status);
+                statusSelect.className = `status-select ${getStatusClass(lead.status)}`;
+                statusSelect.onchange = (e) => this.updateStatus(lead.id, e.target.value, e.target);
+            },
+
+            nextFocusLead() {
+                if (this.focusIndex < this.filteredData.length - 1) {
+                    this.focusIndex++;
+                    this.renderFocusMode();
+                    if (this.isAutoDialing) {
+                        this.callInProgress = false; 
+                        this.processAutoDialStep();
+                    }
+                } else {
+                    alert("End of list");
+                    if(this.isAutoDialing) this.stopAutoDial();
+                }
+            },
+            prevFocusLead() { if (this.focusIndex > 0) { this.focusIndex--; this.renderFocusMode(); } },
+
+            handleShortcuts(e) {
+                if (!this.isFocusMode) return;
+                if(['TEXTAREA','INPUT'].includes(document.activeElement.tagName)) { if(e.key === "Escape") document.activeElement.blur(); return; }
+                if(e.key === 'c') this.handleCall(true);
+                if(e.key === 'w') this.handleWhatsapp(true);
+                if(e.key === 'n') this.nextFocusLead();
+                if(e.key === 'p') this.prevFocusLead();
+                if(e.key === 'Escape') this.toggleFocusMode();
+            },
+
+            showToast(msg) {
+                const t = document.getElementById('toast'); t.innerText = msg; t.style.transform = 'translateY(0)';
+                setTimeout(() => t.style.transform = 'translateY(100px)', 2000);
+            },
+            escapeHtml(text) { return text ? text.toString().replace(/&/g, "&amp;").replace(/</g, "&lt;") : ''; },
+            truncate(text, len) { return text && text.length > len ? text.substring(0, len) + '...' : text || ''; }
+        };
+
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
